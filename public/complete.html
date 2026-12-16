@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Payment status</title>
+    <script src="https://js.stripe.com/clover/stripe.js"></script>
+    <style>
+      body { font-family: -apple-system, system-ui, sans-serif; max-width: 480px; margin: 40px auto; padding: 0 16px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 id="status">Checking payment…</h1>
+      <p><a href="/">Back</a></p>
+    </main>
+    <script>
+      (async () => {
+        const { publishableKey } = await (await fetch("/config")).json();
+        const stripe = Stripe(publishableKey);
+        const secret = new URLSearchParams(window.location.search).get("payment_intent_client_secret");
+        const status = document.getElementById("status");
+        if (!secret) {
+          status.textContent = "No payment found.";
+          return;
+        }
+        const { paymentIntent } = await stripe.retrievePaymentIntent(secret);
+        status.textContent = paymentIntent.status === "succeeded" ? "Payment succeeded" : `Payment status: ${paymentIntent.status}`;
+      })();
+    </script>
+  </body>
+</html>

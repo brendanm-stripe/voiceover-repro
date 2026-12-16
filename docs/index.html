@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Example payment</title>
+    <script src="https://js.stripe.com/clover/stripe.js"></script>
+    <style>
+      body { font-family: -apple-system, system-ui, sans-serif; max-width: 480px; margin: 40px auto; padding: 0 16px; }
+      button { margin-top: 16px; width: 100%; padding: 12px; font-size: 16px; background: #635bff; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+      button:disabled { opacity: 0.5; cursor: default; }
+      #message { margin-top: 12px; color: #b00020; }
+      #notice { margin-top: 12px; color: #555; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Example payment</h1>
+      <p>Total: $400.00</p>
+      <form id="payment-form">
+        <div id="payment-element"></div>
+        <button id="submit" type="submit">Pay $400.00</button>
+        <div id="message" role="alert"></div>
+        <div id="notice" role="status"></div>
+      </form>
+    </main>
+    <script>
+      const PUBLISHABLE_KEY = "pk_test_dT6YIsdwYxLs1ZH64GTNP2wH00Bo2d3xZY";
+
+      const stripe = Stripe(PUBLISHABLE_KEY);
+      const elements = stripe.elements({ mode: "payment", amount: 40000, currency: "usd" });
+      elements.create("payment").mount("#payment-element");
+
+      const form = document.getElementById("payment-form");
+      const message = document.getElementById("message");
+      const notice = document.getElementById("notice");
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        message.textContent = "";
+        notice.textContent = "";
+
+        const { error } = await elements.submit();
+        if (error) {
+          message.textContent = error.message;
+          return;
+        }
+        notice.textContent = "Details validated. Payment is disabled in this static demo.";
+      });
+    </script>
+  </body>
+</html>

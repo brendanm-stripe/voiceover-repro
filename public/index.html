@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Example payment</title>
+    <script src="https://js.stripe.com/clover/stripe.js"></script>
+    <style>
+      body { font-family: -apple-system, system-ui, sans-serif; max-width: 480px; margin: 40px auto; padding: 0 16px; }
+      button { margin-top: 16px; width: 100%; padding: 12px; font-size: 16px; background: #635bff; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+      button:disabled { opacity: 0.5; cursor: default; }
+      #message { margin-top: 12px; color: #b00020; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Example payment</h1>
+      <p>Total: $400.00</p>
+      <form id="payment-form">
+        <div id="payment-element"></div>
+        <button id="submit" type="submit">Pay $400.00</button>
+        <div id="message" role="alert"></div>
+      </form>
+    </main>
+    <script>
+      (async () => {
+        const { publishableKey } = await (await fetch("/config")).json();
+        const stripe = Stripe(publishableKey);
+        const elements = stripe.elements({ mode: "payment", amount: 40000, currency: "usd" });
+        elements.create("payment").mount("#payment-element");
+
+        const form = document.getElementById("payment-form");
+        const button = document.getElementById("submit");
+        const message = document.getElementById("message");
+
+        form.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          button.disabled = true;
+          message.textContent = "";
+
+          const { error: submitError } = await elements.submit();
+          if (submitError) {
+            message.textContent = submitError.message;
+            button.disabled = false;
+            return;
+          }
+
+          const response = await fetch("/create-intent", { method: "POST" });
+          const { clientSecret, error: serverError } = await response.json();
+          if (serverError) {
+            message.textContent = serverError;
+            button.disabled = false;
+            return;
+          }
+
+          const { error } = await stripe.confirmPayment({
+            elements,
+            clientSecret,
+            confirmParams: { return_url: `${window.location.origin}/complete` },
+          });
+          if (error) {
+            message.textContent = error.message;
+            button.disabled = false;
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
